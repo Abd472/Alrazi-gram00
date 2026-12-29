@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alrazigram</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --surface: #f3f4f6;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --ok: #16a34a;
+      --bad: #dc2626;
+      --msg-ok-bg: #dcfce7;
+      --msg-ok-text: #166534;
+      --msg-err-bg: #fee2e2;
+      --msg-err-text: #991b1b;
+    }
+
+    body.dark {
+      --bg: #09090b;
+      --card: #121215;
+      --surface: #1f1f24;
+      --text: #f9fafb;
+      --muted: #a1a1aa;
+      --border: #27272a;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --msg-ok-bg: #14532d;
+      --msg-ok-text: #dcfce7;
+      --msg-err-bg: #7f1d1d;
+      --msg-err-text: #fee2e2;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px 14px 86px; }
+    .wrap { max-width: 700px; margin: 0 auto; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px 16px; margin-bottom: 14px;
+    }
+    .brand { margin: 0; color: var(--accent); font-weight: 900; font-size: 22px; letter-spacing: -0.6px; }
+
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+    h2, h3 { margin: 0 0 10px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 8px; }
+    input, textarea, select, button {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px;
+    }
+    textarea { min-height: 74px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button { background: var(--accent); color: #fff; font-weight: 700; border: none; cursor: pointer; }
+    button:hover { background: var(--accent-hover); }
+    button.ok { background: var(--ok); }
+    button.bad { background: var(--bad); }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.ghost:hover { background: var(--surface); }
+    button.active-like, button.pill-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs button { width: auto; }
+    .msg { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; display: none; font-weight: 600; }
+    .msg.show { display: block; }
+    .msg.ok { background: var(--msg-ok-bg); color: var(--msg-ok-text); }
+    .msg.err { background: var(--msg-err-bg); color: var(--msg-err-text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hide { display: none; }
+
+    /* Stories */
+    .stories-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .story-chip { flex: 0 0 auto; width: 78px; text-align: center; cursor: pointer; }
+    .story-ring {
+      width: 66px; height: 66px; margin: 0 auto 6px; border-radius: 50%; padding: 3px;
+      background: linear-gradient(135deg, #f97316, #dc2626, #db2777);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-ring.add { background: var(--surface); border: 2px dashed var(--accent); padding: 0; color: var(--accent); font-size: 28px; font-weight: 700; }
+    .story-inner {
+      width: 100%; height: 100%; border-radius: 50%; background: var(--card);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); overflow: hidden;
+    }
+    .story-inner img, .story-inner video { width: 100%; height: 100%; object-fit: cover; }
+    .story-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* IG Post Card */
+    .ig-post { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 14px; overflow: hidden; }
+    .ig-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; gap: 8px; }
+    .ig-avatar {
+      width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); font-size: 13px; overflow: hidden; flex-shrink: 0;
+    }
+    .ig-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ig-media { width: 100%; max-height: 500px; object-fit: cover; display: block; background: var(--surface); }
+    .ig-body { padding: 12px 14px; }
+    .price-tag { display: inline-block; background: var(--msg-ok-bg); color: var(--msg-ok-text); padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+    .ig-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ig-actions button { width: auto; padding: 7px 12px; font-size: 13px; }
+    .repost-box { margin-top: 8px; padding: 10px 12px; border-radius: 12px; border-left: 3px solid var(--accent); background: var(--surface); }
+    .comments-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .comment-item { padding: 7px 10px; border-radius: 10px; background: var(--surface); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; font-size: 13px; }
+
+    /* Profile Header */
+    .profile-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+    .profile-pic {
+      width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--accent);
+      background: var(--surface); display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 900; color: var(--accent); overflow: hidden; flex-shrink: 0;
+    }
+    .profile-pic img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Chat */
+    .chat-box { height: 350px; overflow-y: auto; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg-bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); font-size: 14px; }
+    .msg-bubble.mine { align-self: flex-end; background: var(--accent); color: #fff; border-color: transparent; }
+    .msg-bubble.mine .muted { color: rgba(255,255,255,0.82); }
+
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface); margin-bottom: 8px; flex-wrap: wrap; border: 1px solid var(--border); }
+
+    /* Modals */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 60; }
+    .modal.hide { display: none; }
+    .modal-box { width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; }
+    .story-preview { margin: 10px 0; padding: 16px; border-radius: 14px; background: var(--surface); text-align: center; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .story-preview img, .story-preview video { max-width: 100%; max-height: 280px; border-radius: 12px; }
+    .viewers-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface); font-size: 13px; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 10px;
+    }
+    .bottom-nav button { width: auto; background: transparent; color: var(--muted); padding: 8px 12px; font-size: 13px; border-radius: 12px; }
+    .bottom-nav button.active { background: var(--surface); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1 class="brand">Alrazigram</h1>
+        <div class="muted" id="sessionInfo">Not signed in</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="ghost" id="themeBtn" style="width:auto;">🌙 Dark</button>
+        <button class="ghost hide" id="logoutBtn" style="width:auto;">Log Out</button>
+      </div>
+    </div>
+
+    <div id="msgBox" class="msg"></div>
+
+    <!-- Auth -->
+    <div class="card" id="authCard">
+      <div class="tabs">
+        <button id="tabLogin">Sign In</button>
+        <button class="ghost" id="tabRegister">New Student Request</button>
+      </div>
+      <form id="loginForm">
+        <div class="row">
+          <input id="loginUsername" placeholder="Username" required />
+          <input id="loginPassword" type="password" placeholder="Password" required />
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+      <form id="registerForm" class="hide">
+        <div class="row">
+          <input id="regName" placeholder="Full Name" required />
+          <input id="regFaculty" placeholder="Faculty (e.g., IT)" required />
+          <input id="regBatch" placeholder="Batch Year (e.g., 15)" required />
+        </div>
+        <div class="row">
+          <input id="regEmail" type="email" placeholder="Email Address" required />
+          <input id="regPassword" type="password" placeholder="Password (6+ chars)" minlength="6" required />
+        </div>
+        <button type="submit">Submit Join Request</button>
+      </form>
+    </div>
+
+    <!-- Main App -->
+    <div id="appCard" class="hide">
+      <div class="card hide" id="pendingNotice">
+        <h2>Account Pending Approval</h2>
+        <p class="muted">Your request has been sent to your batch representative. Once approved, your username will be activated.</p>
+      </div>
+
+      <!-- TAB 1: FEEDS -->
+      <div id="viewFeed" class="hide">
+        <div class="card">
+          <div class="stories-row" id="storiesList"></div>
+        </div>
+
+        <div class="card">
+          <div class="tabs" id="feedChannelTabs">
+            <button class="pill-active" data-channel="batch">Batch</button>
+            <button class="ghost" data-channel="faculty">Faculty</button>
+            <button class="ghost" data-channel="campus">Campus</button>
+            <button class="ghost" data-channel="market">Market</button>
+          </div>
+
+          <form id="postForm">
+            <textarea id="postText" placeholder="Share a post, note, or item..." required></textarea>
+            <div class="row" style="margin-top:8px;">
+              <select id="postChannel">
+                <option value="batch">Batch Feed</option>
+                <option value="faculty">Faculty Feed</option>
+                <option value="campus">Campus Feed (All)</option>
+                <option value="market">University Market (Buy/Sell)</option>
+              </select>
+              <input id="postPrice" class="hide" placeholder="Price (e.g., 15,000 SDG or $10)" />
+            </div>
+            <div class="row" style="margin-top:8px;align-items:center;">
+              <input id="postMediaFile" type="file" accept="image/*,video/*" />
+              <button type="submit">Share Post</button>
+            </div>
+            <div class="muted" id="postFileInfo">Images are auto-compressed. Short videos up to ~650KB fit Firestore.</div>
+          </form>
+        </div>
+
+        <div id="postsList"></div>
+      </div>
+
+      <!-- TAB 2: CHAT -->
+      <div id="viewChat" class="card hide">
+        <h2>Messages</h2>
+        <div class="tabs">
+          <button class="pill-active" id="chatTabBatch">Batch Room</button>
+          <button class="ghost" id="chatTabDm">Direct Message</button>
+        </div>
+        <div id="dmTargetRow" class="row hide">
+          <input id="dmUsername" placeholder="Target @username (e.g., abdo_om7)" />
+          <button type="button" class="ghost" id="openDmBtn">Open Chat</button>
+        </div>
+        <div class="muted" id="chatRoomLabel" style="margin-bottom:8px;">Batch Room</div>
+        <div class="chat-box" id="chatMessages"></div>
+        <form id="chatForm" style="display:flex;gap:8px;">
+          <input id="chatInput" placeholder="Write a message..." required />
+          <button type="submit" style="width:auto;">Send</button>
+        </form>
+      </div>
+
+      <!-- TAB 3: PROFILE -->
+      <div id="viewProfile" class="hide">
+        <div class="card">
+          <div class="profile-hero">
+            <div class="profile-pic" id="profileAvatarPreview">AR</div>
+            <div style="flex:1;min-width:200px;">
+              <h2 id="profileNameTitle" style="margin-bottom:4px;">Student</h2>
+              <div class="muted" id="profileSummary"></div>
+              <div style="margin-top:6px;white-space:pre-wrap;" id="profileBioText"></div>
+            </div>
+          </div>
+
+          <form id="profileDetailsForm" style="margin-bottom:14px;">
+            <div class="row">
+              <input id="avatarFile" type="file" accept="image/*" />
+              <input id="profileBioInput" placeholder="Bio (e.g., IT Batch 15 • Al-Razi)" />
+            </div>
+            <button type="submit">Save Photo & Bio</button>
+          </form>
+
+          <form id="usernameForm" style="margin-bottom:10px;">
+            <div class="row">
+              <input id="newUsername" placeholder="New username (a-z, 0-9, ., _)" required />
+              <button type="submit">Update Username</button>
+            </div>
+          </form>
+          <form id="passwordForm">
+            <div class="row">
+              <input id="newPassword" type="password" placeholder="New password (6+ chars)" minlength="6" required />
+              <button type="submit">Update Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card hide" id="repPanel">
+          <h2>Batch Approval Panel</h2>
+          <div id="pendingList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav hide" id="bottomNav">
+    <button class="active" data-tab="feed">🏠 Feeds</button>
+    <button data-tab="chat">💬 Chat</button>
+    <button data-tab="profile">👤 Profile</button>
+  </nav>
+
+  <!-- Add Story Modal -->
+  <div class="modal hide" id="addStoryModal">
+    <div class="modal-box">
+      <h3>Add Story (24h)</h3>
+      <form id="storyForm">
+        <textarea id="storyText" placeholder="Short update or note..." required></textarea>
+        <div style="margin-top:8px;">
+          <input id="storyMediaFile" type="file" accept="image/*,video/*" />
+          <div class="muted" id="storyFileInfo" style="margin-top:4px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="submit">Post Story</button>
+          <button type="button" class="ghost" id="closeAddStory">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Story Modal -->
+  <div class="modal hide" id="viewStoryModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong id="storyViewerAuthor"></strong>
+          <div class="muted" id="storyViewerMeta"></div>
+        </div>
+        <button class="ghost" id="closeViewStory" style="width:auto;">Close</button>
+      </div>
+      <div class="story-preview" id="storyViewerContent"></div>
+      <div class="viewers-box hide" id="storyViewersBox">
+        <strong>Seen by (<span id="storyViewsCount">0</span>):</strong>
+        <div id="storyViewersList" class="muted" style="margin-top:4px;"></div>
+      </div>
+      <div id="storyViewerActions" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, updatePassword
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, addDoc, deleteDoc,
+      collection, query, where, orderBy, getDocs, onSnapshot,
+      runTransaction, serverTimestamp, increment
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUt9TGNfepsauxIs7pcuf0U_VC2KNHwKE",
+      authDomain: "alrazi-gram.firebaseapp.com",
+      projectId: "alrazi-gram",
+      storageBucket: "alrazi-gram.firebasestorage.app",
+      messagingSenderId: "185313001048",
+      appId: "1:185313001048:web:8b491f6da1d96bb19a942d",
+      measurementId: "G-T0V911F21G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Theme
+    const themeBtn = document.getElementById("themeBtn");
+    const applyTheme = (mode) => {
+      document.body.classList.toggle("dark", mode === "dark");
+      themeBtn.textContent = mode === "dark" ? "☀️ Light" : "🌙 Dark";
+      localStorage.setItem("alrazigram-theme", mode);
+    };
+    applyTheme(localStorage.getItem("alrazigram-theme") || "light");
+    themeBtn.onclick = () => applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
+
+    const msgBox = document.getElementById("msgBox");
+    const showMsg = (text, ok = true) => {
+      msgBox.textContent = text;
+      msgBox.className = `msg show ${ok ? "ok" : "err"}`;
+    };
+
+    const cleanUsername = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._]/g, "");
+    const escapeHtml = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    // Bottom Navigation
+    let activeTab = "feed";
+    let activeChannel = "batch";
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById("viewFeed").classList.toggle("hide", tab !== "feed");
+      document.getElementById("viewChat").classList.toggle("hide", tab !== "chat");
+      document.getElementById("viewProfile").classList.toggle("hide", tab !== "profile");
+      document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "chat" && currentProfile?.status === "approved") startChatListener();
+    }
+    document.querySelectorAll("#bottomNav button").forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+
+    // Channel selector
+    const postChannelSelect = document.getElementById("postChannel");
+    const postPriceInput = document.getElementById("postPrice");
+    postChannelSelect.onchange = () => postPriceInput.classList.toggle("hide", postChannelSelect.value !== "market");
+
+    document.querySelectorAll("#feedChannelTabs button").forEach((btn) => {
+      btn.onclick = () => {
+        activeChannel = btn.dataset.channel;
+        document.querySelectorAll("#feedChannelTabs button").forEach((b) => {
+          b.className = b.dataset.channel === activeChannel ? "pill-active" : "ghost";
+        });
+        postChannelSelect.value = activeChannel;
+        postPriceInput.classList.toggle("hide", activeChannel !== "market");
+        loadPosts();
+      };
+    });
+
+    // Media handler (compressed image or short video DataURL)
+    function compressImage(file, maxWidth = 900, quality = 0.72, maxChars = 780000) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read image."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image."));
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length > maxChars) return reject(new Error("Image too large after compression."));
+            resolve({ mediaType: "image", mediaData: dataUrl });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readVideo(file, maxChars = 880000) {
+      return new Promise((resolve, reject) => {
+        if (file.size > 660000) return reject(new Error("Video too large for Firestore (~650KB max). Use a very short clip."));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read video."));
+        reader.onload = () => {
+          if (reader.result.length > maxChars) return reject(new Error("Video exceeded size limit."));
+          resolve({ mediaType: "video", mediaData: reader.result });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processMediaFile(file, opts = {}) {
+      if (!file) return { mediaType: null, mediaData: null };
+      if (file.type.startsWith("video/")) return readVideo(file, opts.maxVideoChars || 880000);
+      return compressImage(file, opts.maxWidth || 900, opts.quality || 0.72, opts.maxImgChars || 780000);
+    }
+
+    document.getElementById("postMediaFile").onchange = (e) => {
+      const f = e.target.files?.[0];
+      document.getElementById("postFileInfo").textContent = f ? `Selected: ${f.name} (${Math.round(f.size / 1024)} KB)` : "Images are auto-compressed. Short videos up to ~650KB fit Firestore.";
+    };
+    document.getElementById("storyMediaFile").onchange = (e) => {
+      const f = e.target.files?.[0];
+      document.getElementById("storyFileInfo").textContent = f ? `Selected: ${f.name} (${Math.round(f.size / 1024)} KB)` : "";
+    };
+
+    // Auth
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    tabLogin.onclick = () => { loginForm.classList.remove("hide"); registerForm.classList.add("hide"); tabLogin.classList.remove("ghost"); tabRegister.classList.add("ghost"); };
+    tabRegister.onclick = () => { registerForm.classList.remove("hide"); loginForm.classList.add("hide"); tabRegister.classList.remove("ghost"); tabLogin.classList.add("ghost"); };
+
+    registerForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const cred = await createUserWithEmailAndPassword(auth, email, document.getElementById("regPassword").value);
+        await setDoc(doc(db, "profiles", cred.user.uid), {
+          uid: cred.user.uid,
+          fullName: document.getElementById("regName").value.trim(),
+          faculty: document.getElementById("regFaculty").value.trim(),
+          batchYear: document.getElementById("regBatch").value.trim(),
+          email, username: null, bio: "", avatarData: null,
+          role: "student", status: "pending", createdAt: serverTimestamp()
+        });
+        showMsg("Request submitted. Wait for your batch rep to approve it.");
+        registerForm.reset();
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    loginForm.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const uname = cleanUsername(document.getElementById("loginUsername").value);
+        const mapSnap = await getDoc(doc(db, "usernames", uname));
+        if (!mapSnap.exists()) throw new Error("Username not found.");
+        const { email, uid } = mapSnap.data();
+        const profSnap = await getDoc(doc(db, "profiles", uid));
+        if (!profSnap.exists() || profSnap.data().status !== "approved") throw new Error("Account not approved yet.");
+        await signInWithEmailAndPassword(auth, email, document.getElementById("loginPassword").value);
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    async function reserveUsername(uid, email, desired) {
+      const uname = cleanUsername(desired);
+      if (uname.length < 3) throw new Error("Username must be at least 3 chars.");
+      await runTransaction(db, async (tx) => {
+        const userRef = doc(db, "usernames", uname);
+        const profRef = doc(db, "profiles", uid);
+        const [userSnap, profSnap] = await Promise.all([tx.get(userRef), tx.get(profRef)]);
+        if (userSnap.exists() && userSnap.data().uid !== uid) throw new Error("Username already taken.");
+        const old = profSnap.data()?.username;
+        if (old && old !== uname) tx.delete(doc(db, "usernames", old));
+        tx.set(userRef, { uid, email });
+        tx.update(profRef, { username: uname, status: "approved" });
+      });
+      return uname;
+    }
+
+    function renderMedia(type, data, cls = "ig-media") {
+      if (!data) return "";
+      if (type === "video") return `<video class="${cls}" src="${data}" controls playsinline></video>`;
+      return `<img class="${cls}" src="${data}" alt="media" />`;
+    }
+
+    // Stories + Viewers
+    const addStoryModal = document.getElementById("addStoryModal");
+    const viewStoryModal = document.getElementById("viewStoryModal");
+    let unsubStoryViews = null;
+    document.getElementById("closeAddStory").onclick = () => addStoryModal.classList.add("hide");
+    document.getElementById("closeViewStory").onclick = () => {
+      viewStoryModal.classList.add("hide");
+      if (unsubStoryViews) { unsubStoryViews(); unsubStoryViews = null; }
+    };
+
+    async function loadStories() {
+      const list = document.getElementById("storiesList");
+      list.innerHTML = "";
+      const addChip = document.createElement("div");
+      addChip.className = "story-chip";
+      addChip.innerHTML = `<div class="story-ring add">+</div><div class="story-name">Your Story</div>`;
+      addChip.onclick = () => addStoryModal.classList.remove("hide");
+      list.appendChild(addChip);
+
+      const snaps = await getDocs(query(collection(db, "stories"), orderBy("createdAt", "desc")));
+      const now = Date.now();
+      snaps.forEach((docSnap) => {
+        const s = docSnap.data();
+        const createdMs = s.createdAt?.toMillis ? s.createdAt.toMillis() : now;
+        if (now - createdMs > 24 * 60 * 60 * 1000) return;
+
+        const chip = document.createElement("div");
+        chip.className = "story-chip";
+        const avatar = s.mediaData
+          ? (s.mediaType === "video" ? `<video src="${s.mediaData}" muted></video>` : `<img src="${s.mediaData}" alt="story" />`)
+          : escapeHtml((s.username || "S").slice(0, 2).toUpperCase());
+        chip.innerHTML = `<div class="story-ring"><div class="story-inner">${avatar}</div></div><div class="story-name">@${escapeHtml(s.username || "student")}</div>`;
+
+        chip.onclick = async () => {
+          const storyId = docSnap.id;
+          await setDoc(doc(db, "stories", storyId, "views", currentUser.uid), {
+            uid: currentUser.uid, username: currentProfile.username || "student", viewedAt: serverTimestamp()
+          }, { merge: true });
+
+          document.getElementById("storyViewerAuthor").textContent = `@${s.username || "student"}`;
+          document.getElementById("storyViewerMeta").textContent = `${s.faculty || ""} - Batch ${s.batchYear || ""}`;
+          document.getElementById("storyViewerContent").innerHTML = `
+            ${renderMedia(s.mediaType, s.mediaData, "")}
+            <div>${escapeHtml(s.text || "")}</div>
+          `;
+
+          const canSeeViewers = currentUser && (s.uid === currentUser.uid || currentProfile?.role === "super_admin");
+          document.getElementById("storyViewersBox").classList.toggle("hide", !canSeeViewers);
+          if (unsubStoryViews) { unsubStoryViews(); unsubStoryViews = null; }
+          if (canSeeViewers) {
+            unsubStoryViews = onSnapshot(collection(db, "stories", storyId, "views"), (vSnap) => {
+              const names = [];
+              vSnap.forEach((d) => names.push(`@${d.data().username || "student"}`));
+              document.getElementById("storyViewsCount").textContent = names.length;
+              document.getElementById("storyViewersList").textContent = names.length ? names.join(", ") : "No views yet";
+            });
+          }
+
+          const actions = document.getElementById("storyViewerActions");
+          actions.innerHTML = "";
+          if (canSeeViewers) {
+            const del = document.createElement("button");
+            del.className = "bad"; del.textContent = "Delete Story";
+            del.onclick = async () => { await deleteDoc(doc(db, "stories", storyId)); viewStoryModal.classList.add("hide"); loadStories(); };
+            actions.appendChild(del);
+          }
+          viewStoryModal.classList.remove("hide");
+        };
+        list.appendChild(chip);
+      });
+    }
+
+    document.getElementById("storyForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const media = await processMediaFile(document.getElementById("storyMediaFile").files?.[0], { maxWidth: 720, quality: 0.7, maxVideoChars: 760000 });
+        await addDoc(collection(db, "stories"), {
+          uid: currentUser.uid, username: currentProfile.username || "student",
+          faculty: currentProfile.faculty, batchYear: currentProfile.batchYear,
+          text: document.getElementById("storyText").value.trim(),
+          mediaType: media.mediaType, mediaData: media.mediaData, createdAt: serverTimestamp()
+        });
+        document.getElementById("storyForm").reset();
+        document.getElementById("storyFileInfo").textContent = "";
+        addStoryModal.classList.add("hide");
+        showMsg("Story published.");
+        loadStories();
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    // Comments
+    async function renderComments(postId, container) {
+      container.innerHTML = `<div class="muted">Loading comments...</div>`;
+      const snaps = await getDocs(query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc")));
+      container.innerHTML = "";
+      snaps.forEach((cSnap) => {
+        const c = cSnap.data();
+        const row = document.createElement("div");
+        row.className = "comment-item";
+        const canDel = currentUser && (c.uid === currentUser.uid || currentProfile?.role === "super_admin");
+        row.innerHTML = `<div><strong>@${escapeHtml(c.username || "student")}</strong>: ${escapeHtml(c.text || "")}</div>${canDel ? `<button class="bad del-c" style="width:auto;padding:3px 7px;font-size:11px;">✕</button>` : ""}`;
+        if (canDel) row.querySelector(".del-c").onclick = async () => { await deleteDoc(doc(db, "posts", postId, "comments", cSnap.id)); renderComments(postId, container); };
+        container.appendChild(row);
+      });
+      const form = document.createElement("form");
+      form.style.cssText = "display:flex;gap:8px;margin-top:8px;";
+      form.innerHTML = `<input placeholder="Add a comment..." required /><button type="submit" style="width:auto;">Post</button>`;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const input = form.querySelector("input");
+        const text = input.value.trim();
+        if (!text) return;
+        await addDoc(collection(db, "posts", postId, "comments"), {
+          uid: currentUser.uid, username: currentProfile.username || "student", text, createdAt: serverTimestamp()
+        });
+        input.value = "";
+        renderComments(postId, container);
+      };
+      container.appendChild(form);
+    }
+
+    // Posts (filtered by channel)
+    async function loadPosts() {
+      const list = document.getElementById("postsList");
+      list.innerHTML = "";
+      const snaps = await getDocs(query(collection(db, "posts"), orderBy("createdAt", "desc")));
+      const filtered = snaps.docs.filter((d) => {
+        const p = d.data();
+        const ch = p.channel || "campus";
+        if (activeChannel === "campus") return ch === "campus";
+        if (activeChannel === "market") return ch === "market";
+        if (activeChannel === "faculty") return ch === "faculty" && p.faculty === currentProfile.faculty;
+        if (activeChannel === "batch") return ch === "batch" && p.faculty === currentProfile.faculty && p.batchYear === currentProfile.batchYear;
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card muted">No posts in ${activeChannel} feed yet.</div>`;
+        return;
+      }
+
+      for (const docSnap of filtered) {
+        const postId = docSnap.id;
+        const p = docSnap.data();
+        const authorSnap = await getDoc(doc(db, "profiles", p.uid));
+        const authorAvatar = authorSnap.exists() ? authorSnap.data().avatarData : null;
+
+        const likeSnap = await getDoc(doc(db, "posts", postId, "likes", currentUser.uid));
+        const isLiked = likeSnap.exists();
+        const canDelete = currentUser && (p.uid === currentUser.uid || currentProfile?.role === "super_admin");
+
+        const repostHtml = p.repostOf ? `
+          <div class="repost-box">
+            <div class="muted">Reposted from @${escapeHtml(p.repostOf.username || "student")}</div>
+            <div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(p.repostOf.text || "")}</div>
+            ${renderMedia(p.repostOf.mediaType, p.repostOf.mediaData, "ig-media")}
+          </div>` : "";
+
+        const card = document.createElement("article");
+        card.className = "ig-post";
+        card.innerHTML = `
+          <div class="ig-head">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="ig-avatar">${authorAvatar ? `<img src="${authorAvatar}" alt="avatar" />` : escapeHtml((p.username || "S").slice(0, 2).toUpperCase())}</span>
+              <div>
+                <strong>@${escapeHtml(p.username || "student")}</strong>
+                <div class="muted">${escapeHtml(p.faculty || "")} • Batch ${escapeHtml(p.batchYear || "")} • ${escapeHtml((p.channel || "campus").toUpperCase())}</div>
+              </div>
+            </div>
+            ${canDelete ? `<button class="bad del-post" style="width:auto;padding:6px 10px;font-size:12px;">Delete</button>` : ""}
+          </div>
+          ${renderMedia(p.mediaType, p.mediaData, "ig-media")}
+          <div class="ig-body">
+            ${p.price ? `<div class="price-tag">🏷 ${escapeHtml(p.price)}</div>` : ""}
+            <div class="ig-actions">
+              <button class="ghost like-btn ${isLiked ? "active-like" : ""}">♥ ${p.likesCount || 0}</button>
+              <button class="ghost comment-btn">💬 Comments</button>
+              <button class="ghost repost-btn">🔁 Repost</button>
+            </div>
+            ${p.text ? `<div style="white-space:pre-wrap;">${escapeHtml(p.text)}</div>` : ""}
+            ${repostHtml}
+            <div class="comments-box hide"></div>
+          </div>
+        `;
+
+        card.querySelector(".like-btn").onclick = async () => {
+          const likeRef = doc(db, "posts", postId, "likes", currentUser.uid);
+          const postRef = doc(db, "posts", postId);
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(likeRef);
+            if (snap.exists()) { tx.delete(likeRef); tx.update(postRef, { likesCount: increment(-1) }); }
+            else { tx.set(likeRef, { uid: currentUser.uid, createdAt: serverTimestamp() }); tx.update(postRef, { likesCount: increment(1) }); }
+          });
+          loadPosts();
+        };
+
+        const cBox = card.querySelector(".comments-box");
+        card.querySelector(".comment-btn").onclick = () => { cBox.classList.toggle("hide"); if (!cBox.classList.contains("hide")) renderComments(postId, cBox); };
+
+        card.querySelector(".repost-btn").onclick = async () => {
+          const source = p.repostOf || { postId, username: p.username || "student", text: p.text || "", mediaType: p.mediaType || null, mediaData: p.mediaData || null };
+          await addDoc(collection(db, "posts"), {
+            uid: currentUser.uid, username: currentProfile.username || "student",
+            faculty: currentProfile.faculty, batchYear: currentProfile.batchYear,
+            channel: activeChannel, price: null, text: "", mediaType: null, mediaData: null,
+            likesCount: 0, repostOf: source, createdAt: serverTimestamp()
+          });
+          showMsg("Reposted.");
+          loadPosts();
+        };
+
+        if (canDelete) card.querySelector(".del-post").onclick = async () => { await deleteDoc(doc(db, "posts", postId)); showMsg("Post deleted."); loadPosts(); };
+        list.appendChild(card);
+      }
+    }
+
+    document.getElementById("postForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const channel = postChannelSelect.value;
+        const media = await processMediaFile(document.getElementById("postMediaFile").files?.[0]);
+        await addDoc(collection(db, "posts"), {
+          uid: currentUser.uid, username: currentProfile.username || "student",
+          faculty: currentProfile.faculty, batchYear: currentProfile.batchYear,
+          channel,
+          price: channel === "market" ? (postPriceInput.value.trim() || "Negotiable") : null,
+          text: document.getElementById("postText").value.trim(),
+          mediaType: media.mediaType, mediaData: media.mediaData,
+          likesCount: 0, repostOf: null, createdAt: serverTimestamp()
+        });
+        document.getElementById("postForm").reset();
+        postChannelSelect.value = activeChannel;
+        postPriceInput.classList.toggle("hide", activeChannel !== "market");
+        document.getElementById("postFileInfo").textContent = "Images are auto-compressed. Short videos up to ~650KB fit Firestore.";
+        showMsg("Post shared.");
+        loadPosts();
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    // Chat
+    let chatMode = "batch", dmChatId = null, unsubChat = null;
+    function currentChatCollection() {
+      if (chatMode === "dm" && dmChatId) return collection(db, "dms", dmChatId, "messages");
+      const batchKey = `${currentProfile.faculty || "all"}_${currentProfile.batchYear || "all"}`.toLowerCase().replace(/[^a-z0-9_]/g, "");
+      return collection(db, "batchChats", batchKey, "messages");
+    }
+    function startChatListener() {
+      if (unsubChat) { unsubChat(); unsubChat = null; }
+      const box = document.getElementById("chatMessages");
+      document.getElementById("chatRoomLabel").textContent =
+        chatMode === "dm" && dmChatId ? `Direct Message (${dmChatId})` : `Batch Room (${currentProfile.faculty} - ${currentProfile.batchYear})`;
+      unsubChat = onSnapshot(query(currentChatCollection(), orderBy("createdAt", "asc")), (snaps) => {
+        box.innerHTML = "";
+        snaps.forEach((d) => {
+          const m = d.data();
+          const mine = m.senderUid === currentUser.uid;
+          const el = document.createElement("div");
+          el.className = `msg-bubble ${mine ? "mine" : ""}`;
+          el.innerHTML = `<div class="muted">@${escapeHtml(m.senderUsername || "student")}</div><div>${escapeHtml(m.text || "")}</div>`;
+          box.appendChild(el);
+        });
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+    document.getElementById("chatTabBatch").onclick = () => { chatMode = "batch"; dmChatId = null; document.getElementById("dmTargetRow").classList.add("hide"); document.getElementById("chatTabBatch").className = "pill-active"; document.getElementById("chatTabDm").className = "ghost"; startChatListener(); };
+    document.getElementById("chatTabDm").onclick = () => { chatMode = "dm"; document.getElementById("dmTargetRow").classList.remove("hide"); document.getElementById("chatTabDm").className = "pill-active"; document.getElementById("chatTabBatch").className = "ghost"; };
+    document.getElementById("openDmBtn").onclick = async () => {
+      const snap = await getDoc(doc(db, "usernames", cleanUsername(document.getElementById("dmUsername").value)));
+      if (!snap.exists()) return showMsg("Target username not found.", false);
+      dmChatId = [currentUser.uid, snap.data().uid].sort().join("_");
+      startChatListener();
+    };
+    document.getElementById("chatForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (chatMode === "dm" && !dmChatId) return showMsg("Open a DM chat first.", false);
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      await addDoc(currentChatCollection(), { senderUid: currentUser.uid, senderUsername: currentProfile.username || "student", text, createdAt: serverTimestamp() });
+      input.value = "";
+    };
+
+    // Pending Approvals
+    async function loadPendingForRep(me) {
+      const list = document.getElementById("pendingList");
+      list.innerHTML = "";
+      const q = me.role === "super_admin"
+        ? query(collection(db, "profiles"), where("status", "==", "pending"))
+        : query(collection(db, "profiles"), where("status", "==", "pending"), where("faculty", "==", me.faculty), where("batchYear", "==", me.batchYear));
+      const snaps = await getDocs(q);
+      if (!snaps.size) { list.innerHTML = `<div class="muted">No pending requests.</div>`; return; }
+      snaps.forEach((docSnap) => {
+        const p = docSnap.data();
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<div><strong>${escapeHtml(p.fullName)}</strong><div class="muted">${escapeHtml(p.faculty)} - Batch ${escapeHtml(p.batchYear)}</div></div><div style="display:flex;gap:8px;"><button class="ok" style="width:auto;">Approve</button><button class="bad" style="width:auto;">Reject</button></div>`;
+        const [btnOk, btnBad] = div.querySelectorAll("button");
+        btnOk.onclick = async () => {
+          const base = (p.fullName.split(" ")[0] || "student").toLowerCase().replace(/[^a-z0-9]/g, "") || "student";
+          const uname = await reserveUsername(p.uid, p.email, `${base}${Math.floor(100 + Math.random() * 900)}`);
+          showMsg(`Approved ${p.fullName} (@${uname})`);
+          loadPendingForRep(me);
+        };
+        btnBad.onclick = async () => { await updateDoc(doc(db, "profiles", p.uid), { status: "rejected" }); loadPendingForRep(me); };
+        list.appendChild(div);
+      });
+    }
+
+    function paintProfileUI() {
+      document.getElementById("profileNameTitle").textContent = currentProfile.fullName || "Student";
+      document.getElementById("profileSummary").textContent = `@${currentProfile.username || "not_set"} • ${currentProfile.faculty} • Batch ${currentProfile.batchYear}`;
+      document.getElementById("profileBioText").textContent = currentProfile.bio || "";
+      document.getElementById("profileBioInput").value = currentProfile.bio || "";
+      const pic = document.getElementById("profileAvatarPreview");
+      pic.innerHTML = currentProfile.avatarData ? `<img src="${currentProfile.avatarData}" alt="profile" />` : escapeHtml((currentProfile.username || "AR").slice(0, 2).toUpperCase());
+    }
+
+    // Auth State
+    let currentUser = null, currentProfile = null;
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      const authCard = document.getElementById("authCard");
+      const appCard = document.getElementById("appCard");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const bottomNav = document.getElementById("bottomNav");
+      const pendingNotice = document.getElementById("pendingNotice");
+
+      if (!user) {
+        if (unsubChat) { unsubChat(); unsubChat = null; }
+        authCard.classList.remove("hide"); appCard.classList.add("hide"); logoutBtn.classList.add("hide"); bottomNav.classList.add("hide");
+        document.getElementById("sessionInfo").textContent = "Not signed in";
+        return;
+      }
+
+      currentProfile = (await getDoc(doc(db, "profiles", user.uid))).data();
+      authCard.classList.add("hide"); appCard.classList.remove("hide"); logoutBtn.classList.remove("hide");
+      document.getElementById("sessionInfo").textContent = `${currentProfile.fullName} (${currentProfile.role})`;
+
+      if (currentProfile.status !== "approved") {
+        pendingNotice.classList.remove("hide"); bottomNav.classList.add("hide");
+        document.getElementById("viewFeed").classList.add("hide");
+        document.getElementById("viewChat").classList.add("hide");
+        document.getElementById("viewProfile").classList.add("hide");
+        return;
+      }
+
+      pendingNotice.classList.add("hide");
+      bottomNav.classList.remove("hide");
+      paintProfileUI();
+      switchTab(activeTab);
+      loadStories();
+      loadPosts();
+
+      const repPanel = document.getElementById("repPanel");
+      if (currentProfile.role === "rep" || currentProfile.role === "super_admin") {
+        repPanel.classList.remove("hide"); loadPendingForRep(currentProfile);
+      } else repPanel.classList.add("hide");
+    });
+
+    document.getElementById("profileDetailsForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const bio = document.getElementById("profileBioInput").value.trim();
+        const file = document.getElementById("avatarFile").files?.[0];
+        let avatarData = currentProfile.avatarData || null;
+        if (file) {
+          const img = await compressImage(file, 360, 0.72, 260000);
+          avatarData = img.mediaData;
+        }
+        await updateDoc(doc(db, "profiles", currentUser.uid), { bio, avatarData });
+        currentProfile.bio = bio;
+        currentProfile.avatarData = avatarData;
+        document.getElementById("avatarFile").value = "";
+        paintProfileUI();
+        loadPosts();
+        showMsg("Profile photo and bio updated.");
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    document.getElementById("usernameForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const uname = await reserveUsername(currentUser.uid, currentProfile.email, document.getElementById("newUsername").value);
+        currentProfile.username = uname;
+        paintProfileUI();
+        showMsg(`Username updated to @${uname}`);
+        document.getElementById("usernameForm").reset();
+      } catch (err) { showMsg(err.message, false); }
+    };
+
+    document.getElementById("passwordForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await updatePassword(currentUser, document.getElementById("newPassword").value);
+        showMsg("Password updated.");
+        document.getElementById("passwordForm").reset();
+      } catch (err) { showMsg(err.message, false); }
+    };
+  </script>
+</body>
+</html>
